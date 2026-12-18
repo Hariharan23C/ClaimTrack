@@ -1,9 +1,11 @@
 """Application factory and core wiring for ClaimTrack."""
 
 import os
+import sys
 from pathlib import Path
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
+from sqlalchemy import inspect
 
 from app.cli import register_cli_commands
 from app.extensions import csrf, db, login_manager, migrate
@@ -64,6 +66,14 @@ def create_app(config_name: str | None = None) -> Flask:
     # Register CLI commands and error handlers
     register_cli_commands(app)
     _register_error_handlers(app)
+
+    # Ensure database tables exist when launched via `flask run` or WSGI,
+    # while leaving `flask db` migration commands untouched.
+    is_migrate_cmd = any(arg in ("db", "migrate", "upgrade", "downgrade") for arg in sys.argv)
+    if not app.config.get("TESTING") and not is_migrate_cmd:
+        with app.app_context():
+            if not inspect(db.engine).has_table("users"):
+                db.create_all()
 
     return app
 
