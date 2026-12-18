@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block title %}{{ "Edit Repair" if is_edit else "Log Repair" }}{% endblock %}
+{% block page_heading %}{{ "Edit Repair Record" if is_edit else "Log Service & Repair Record" }}{% endblock %}
+{% block page_subheading %}
+<p class="text-muted small mb-0">Document technical actions, replacement parts, and service cost</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="ct-card p-4">
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row">
+                    <div class="col-md-6">{{ render_field(form.product_id) }}</div>
+                    <div class="col-md-6">{{ render_field(form.claim_id, help_text="Optional: link to an existing warranty claim on the same product.") }}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-5">{{ render_field(form.service_agent_name) }}</div>
+                    <div class="col-md-4">{{ render_field(form.repair_date) }}</div>
+                    <div class="col-md-3">{{ render_field(form.cost, help_text="0.00 if covered.") }}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-8">{{ render_field(form.issue) }}</div>
+                    <div class="col-md-4">{{ render_field(form.status) }}</div>
+                </div>
+                {{ render_field(form.action_taken) }}
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-light border">Cancel</a>
+                    {{ form.submit(class="btn btn-primary px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

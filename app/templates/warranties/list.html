@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import warranty_badge %}
+
+{% block title %}Warranties{% endblock %}
+{% block page_heading %}Warranty Management{% endblock %}
+{% block page_subheading %}<p class="text-muted small mb-0">Automated coverage tracking with real-time Active and Expired status calculation</p>{% endblock %}
+
+{% block content %}
+<div class="ct-card p-3 p-md-4 mb-4">
+    <form method="GET" action="{{ url_for('warranties.list_warranties') }}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="q" class="form-label small fw-medium text-muted mb-1">Search</label>
+            <input type="text" id="q" name="q" value="{{ search }}" class="form-control" placeholder="Product, serial #, provider, or coverage...">
+        </div>
+        <div class="col-md-4">
+            <label for="status" class="form-label small fw-medium text-muted mb-1">Calculated Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="Active" {{ 'selected' if selected_status == 'Active' }}>Active</option>
+                <option value="Expired" {{ 'selected' if selected_status == 'Expired' }}>Expired</option>
+                <option value="Upcoming" {{ 'selected' if selected_status == 'Upcoming' }}>Upcoming</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+            {% if search or selected_status %}
+                <a href="{{ url_for('warranties.list_warranties') }}" class="btn btn-outline-secondary">Reset</a>
+            {% endif %}
+            <a href="{{ url_for('warranties.create_warranty') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Link
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="ct-card overflow-hidden">
+    <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-semibold small text-muted">{{ warranties|length }} warranty record(s)</span>
+        <a href="{{ url_for('warranties.create_warranty') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-patch-plus me-1"></i>Add Warranty
+        </a>
+    </div>
+
+    {% if warranties %}
+        <div class="table-responsive">
+            <table class="table table-hover ct-table mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Product</th>
+                        <th>Provider &amp; Type</th>
+                        <th>Coverage Period</th>
+                        <th>Status</th>
+                        <th>Remaining</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in warranties %}
+                        <tr>
+                            <td class="ps-4">
+                                <a href="{{ url_for('products.view_product', product_id=w.product.id) }}" class="fw-semibold text-decoration-none">
+                                    {{ w.product.name }}
+                                </a>
+                                <div class="text-muted small"><code>{{ w.product.serial_number }}</code></div>
+                            </td>
+                            <td>
+                                <div class="small fw-medium">{{ w.provider }}</div>
+                                <div class="text-muted" style="font-size: 0.76rem;">{{ w.coverage_type }}</div>
+                            </td>
+                            <td class="small">
+                                {{ w.start_date.strftime("%b %d, %Y") }} &rarr; {{ w.expiry_date.strftime("%b %d, %Y") }}
+                            </td>
+                            <td>{{ warranty_badge(w.status) }}</td>
+                            <td class="small text-muted">
+                                {% if w.is_active %}
+                                    {{ w.days_remaining }} days
+                                {% elif w.status == 'Upcoming' %}
+                                    Starts {{ w.start_date.strftime("%b %d") }}
+                                {% else %}
+                                    Expired
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{{ url_for('warranties.view_warranty', warranty_id=w.id) }}" class="btn btn-sm btn-outline-secondary" title="View">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('warranties.edit_warranty', warranty_id=w.id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    {% if current_user.is_admin %}
+                                        <form method="POST" action="{{ url_for('warranties.delete_warranty', warranty_id=w.id) }}" onsubmit="return confirm('Delete this warranty record?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-patch-check fs-1 d-block mb-2"></i>
+            <p class="mb-3">No warranties found.</p>
+            <a href="{{ url_for('warranties.create_warranty') }}" class="btn btn-primary btn-sm">Link a Warranty</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block title %}{{ "Edit Product" if is_edit else "Register Product" }}{% endblock %}
+{% block page_heading %}{{ "Edit Product" if is_edit else "Register New Product" }}{% endblock %}
+{% block page_subheading %}
+<p class="text-muted small mb-0">{{ product.serial_number if is_edit else "Add an asset to the warranty and service registry" }}</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="ct-card p-4">
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row">
+                    <div class="col-md-7">{{ render_field(form.name) }}</div>
+                    <div class="col-md-5">{{ render_field(form.serial_number) }}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">{{ render_field(form.brand) }}</div>
+                    <div class="col-md-4">{{ render_field(form.category) }}</div>
+                    <div class="col-md-4">{{ render_field(form.purchase_date) }}</div>
+                </div>
+                {{ render_field(form.customer_name) }}
+                {{ render_field(form.notes) }}
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('products.view_product', product_id=product.id) if is_edit else url_for('products.list_products') }}" class="btn btn-light border">
+                        Cancel
+                    </a>
+                    {{ form.submit(class="btn btn-primary px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

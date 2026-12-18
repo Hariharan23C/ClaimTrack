@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import claim_badge, warranty_badge %}
+
+{% block title %}Claims{% endblock %}
+{% block page_heading %}Warranty Claims{% endblock %}
+{% block page_subheading %}<p class="text-muted small mb-0">Submit, review, and screen warranty claims with automated duplicate detection</p>{% endblock %}
+
+{% block content %}
+<div class="ct-card p-3 p-md-4 mb-4">
+    <form method="GET" action="{{ url_for('claims.list_claims') }}" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="q" class="form-label small fw-medium text-muted mb-1">Search</label>
+            <input type="text" id="q" name="q" value="{{ search }}" class="form-control" placeholder="Claim #, issue, product, or serial #...">
+        </div>
+        <div class="col-md-3">
+            <label for="status" class="form-label small fw-medium text-muted mb-1">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All Statuses</option>
+                {% for st in status_choices %}
+                    <option value="{{ st }}" {{ 'selected' if selected_status == st }}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="duplicates" class="form-label small fw-medium text-muted mb-1">Screening</label>
+            <select id="duplicates" name="duplicates" class="form-select">
+                <option value="">All Claims</option>
+                <option value="only" {{ 'selected' if duplicate_filter == 'only' }}>Duplicates Flagged</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+            {% if search or selected_status or duplicate_filter %}
+                <a href="{{ url_for('claims.list_claims') }}" class="btn btn-outline-secondary">Reset</a>
+            {% endif %}
+            <a href="{{ url_for('claims.create_claim') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>New
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="ct-card overflow-hidden">
+    <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-semibold small text-muted">{{ claims|length }} claim(s)</span>
+        <a href="{{ url_for('claims.create_claim') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-clipboard2-plus me-1"></i>Submit Claim
+        </a>
+    </div>
+
+    {% if claims %}
+        <div class="table-responsive">
+            <table class="table table-hover ct-table mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Reference #</th>
+                        <th>Product</th>
+                        <th>Issue &amp; Flags</th>
+                        <th>Warranty</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in claims %}
+                        <tr>
+                            <td class="ps-4 fw-semibold">
+                                <a href="{{ url_for('claims.view_claim', claim_id=c.id) }}" class="text-decoration-none">
+                                    {{ c.claim_number }}
+                                </a>
+                            </td>
+                            <td>
+                                <div class="small fw-medium">{{ c.product.name }}</div>
+                                <div class="text-muted small"><code>{{ c.product.serial_number }}</code></div>
+                            </td>
+                            <td>
+                                <div class="small fw-medium">{{ c.issue_title }}</div>
+                                {% if c.is_potential_duplicate %}
+                                    <span class="badge ct-badge-soft-danger mt-1">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>Possible Duplicate
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if c.warranty %}
+                                    {{ warranty_badge(c.warranty.status) }}
+                                {% else %}
+                                    <span class="badge ct-badge-soft-secondary">None</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ c.submission_date.strftime("%b %d, %Y") }}</td>
+                            <td>{{ claim_badge(c.status) }}</td>
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{{ url_for('claims.view_claim', claim_id=c.id) }}" class="btn btn-sm btn-outline-primary" title="Inspect & Manage">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if current_user.is_admin %}
+                                        <form method="POST" action="{{ url_for('claims.delete_claim', claim_id=c.id) }}" onsubmit="return confirm('Delete claim {{ c.claim_number }}?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="p-5 text-center text-muted">
+            <i class="bi bi-clipboard2-pulse fs-1 d-block mb-2"></i>
+            <p class="mb-3">No warranty claims match your filters.</p>
+            <a href="{{ url_for('claims.create_claim') }}" class="btn btn-primary btn-sm">Submit First Claim</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

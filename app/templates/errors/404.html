@@ -3,9 +3,10 @@
 {% block title %}Page Not Found{% endblock %}
 
 {% block content %}
-<div class="text-center py-5">
-    <h1 class="display-5 fw-bold">404</h1>
-    <p class="text-muted mb-4">The page you requested could not be found.</p>
+<div class="ct-card p-5 text-center mx-auto" style="max-width: 540px;">
+    <div class="display-4 fw-bold text-primary mb-2">404</div>
+    <h1 class="h4 fw-bold mb-2">Resource Not Found</h1>
+    <p class="text-muted mb-4">The requested page or record could not be located.</p>
     <a class="btn btn-primary" href="{{ url_for('main.index') }}">Return Home</a>
 </div>
 {% endblock %}

@@ -1,0 +1,54 @@
+{% macro warranty_badge(status) -%}
+    {%- if status == 'Active' -%}
+        <span class="badge rounded-pill ct-badge-soft-success">Active</span>
+    {%- elif status == 'Upcoming' -%}
+        <span class="badge rounded-pill ct-badge-soft-info">Upcoming</span>
+    {%- elif status == 'Expired' -%}
+        <span class="badge rounded-pill ct-badge-soft-danger">Expired</span>
+    {%- else -%}
+        <span class="badge rounded-pill ct-badge-soft-secondary">{{ status }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro claim_badge(status) -%}
+    {%- if status == 'Approved' -%}
+        <span class="badge rounded-pill ct-badge-soft-success">Approved</span>
+    {%- elif status == 'Pending' -%}
+        <span class="badge rounded-pill ct-badge-soft-warning">Pending</span>
+    {%- elif status == 'Under Review' -%}
+        <span class="badge rounded-pill ct-badge-soft-info">Under Review</span>
+    {%- elif status == 'Rejected' -%}
+        <span class="badge rounded-pill ct-badge-soft-danger">Rejected</span>
+    {%- elif status == 'Resolved' -%}
+        <span class="badge rounded-pill ct-badge-soft-secondary">Resolved</span>
+    {%- else -%}
+        <span class="badge rounded-pill ct-badge-soft-secondary">{{ status }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro repair_badge(status) -%}
+    {%- if status == 'Completed' -%}
+        <span class="badge rounded-pill ct-badge-soft-success">Completed</span>
+    {%- elif status == 'In Progress' -%}
+        <span class="badge rounded-pill ct-badge-soft-info">In Progress</span>
+    {%- else -%}
+        <span class="badge rounded-pill ct-badge-soft-warning">{{ status }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro render_field(field, help_text=None) -%}
+    <div class="mb-3">
+        {{ field.label(class="form-label fw-medium small text-secondary-emphasis") }}
+        {%- set input_class = "form-select" if field.type == "SelectField" else "form-control" -%}
+        {%- if field.errors -%}
+            {%- set input_class = input_class + " is-invalid" -%}
+        {%- endif -%}
+        {{ field(class=input_class) }}
+        {% if help_text %}
+            <div class="form-text">{{ help_text }}</div>
+        {% endif %}
+        {% for error in field.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    </div>
+{%- endmacro %}

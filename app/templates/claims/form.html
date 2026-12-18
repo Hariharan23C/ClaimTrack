@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block title %}Submit Claim{% endblock %}
+{% block page_heading %}Submit Warranty Claim{% endblock %}
+{% block page_subheading %}
+<p class="text-muted small mb-0">Claims receive an auto-generated reference number and automated duplicate screening</p>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="ct-card p-4">
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row">
+                    <div class="col-md-6">{{ render_field(form.product_id) }}</div>
+                    <div class="col-md-6">{{ render_field(form.warranty_id, help_text="Leave on Auto-detect to attach the product's active warranty.") }}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-8">{{ render_field(form.issue_title) }}</div>
+                    <div class="col-md-4">{{ render_field(form.submission_date) }}</div>
+                </div>
+                {{ render_field(form.description) }}
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('claims.list_claims') }}" class="btn btn-light border">Cancel</a>
+                    {{ form.submit(class="btn btn-primary px-4") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

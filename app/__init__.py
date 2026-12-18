@@ -5,8 +5,9 @@ from pathlib import Path
 
 from flask import Flask, render_template
 
+from app.cli import register_cli_commands
+from app.extensions import csrf, db, login_manager, migrate
 from config import CONFIG_BY_NAME
-from app.extensions import csrf, db, migrate
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -24,14 +25,36 @@ def create_app(config_name: str | None = None) -> Flask:
     # Initialize core extensions
     db.init_app(app)
     migrate.init_app(app, db)
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please sign in to access ClaimTrack."
+    login_manager.login_message_category = "info"
     csrf.init_app(app)
 
+    # Import models so SQLAlchemy metadata is registered
+    from app import models  # noqa: F401
+
     # Register Blueprints
+    from app.routes.auth import auth_bp
+    from app.routes.claims import claims_bp
+    from app.routes.dashboard import dashboard_bp
     from app.routes.main import main_bp
+    from app.routes.products import products_bp
+    from app.routes.repairs import repairs_bp
+    from app.routes.users import users_bp
+    from app.routes.warranties import warranties_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(dashboard_bp)
+    app.register_blueprint(products_bp)
+    app.register_blueprint(warranties_bp)
+    app.register_blueprint(claims_bp)
+    app.register_blueprint(repairs_bp)
+    app.register_blueprint(users_bp)
 
-    # Register application-wide error handlers
+    # Register CLI commands and error handlers
+    register_cli_commands(app)
     _register_error_handlers(app)
 
     return app
@@ -39,6 +62,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
 def _register_error_handlers(app: Flask) -> None:
     """Attach clean HTML error pages for common HTTP errors."""
+
+    @app.errorhandler(403)
+    def forbidden_error(_error):
+        return render_template("errors/403.html"), 403
 
     @app.errorhandler(404)
     def not_found_error(_error):

@@ -1,0 +1,58 @@
+{% set ep = request.endpoint or '' %}
+<div class="ct-brand d-flex align-items-center gap-2">
+    <span class="ct-brand-logo"><i class="bi bi-shield-check"></i></span>
+    <div>
+        <div class="fw-bold text-white lh-1">ClaimTrack</div>
+        <small class="text-secondary" style="font-size: 0.72rem;">Warranty &amp; Repair Hub</small>
+    </div>
+</div>
+
+<nav class="flex-grow-1 py-2">
+    <div class="ct-nav-section-label">Intelligence</div>
+    <a class="ct-nav-link {{ 'active' if ep.startswith('dashboard.') }}" href="{{ url_for('dashboard.index') }}">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+    </a>
+
+    <div class="ct-nav-section-label">Operations</div>
+    <a class="ct-nav-link {{ 'active' if ep.startswith('products.') }}" href="{{ url_for('products.list_products') }}">
+        <i class="bi bi-box-seam"></i>
+        <span>Products</span>
+    </a>
+    <a class="ct-nav-link {{ 'active' if ep.startswith('warranties.') }}" href="{{ url_for('warranties.list_warranties') }}">
+        <i class="bi bi-patch-check"></i>
+        <span>Warranties</span>
+    </a>
+    <a class="ct-nav-link {{ 'active' if ep.startswith('claims.') }}" href="{{ url_for('claims.list_claims') }}">
+        <i class="bi bi-clipboard2-pulse"></i>
+        <span>Claims</span>
+    </a>
+    <a class="ct-nav-link {{ 'active' if ep.startswith('repairs.') }}" href="{{ url_for('repairs.list_repairs') }}">
+        <i class="bi bi-tools"></i>
+        <span>Repair History</span>
+    </a>
+
+    {% if current_user.is_admin %}
+        <div class="ct-nav-section-label">Administration</div>
+        <a class="ct-nav-link {{ 'active' if ep.startswith('users.') }}" href="{{ url_for('users.list_users') }}">
+            <i class="bi bi-people"></i>
+            <span>Team &amp; Roles</span>
+        </a>
+    {% endif %}
+</nav>
+
+<div class="ct-sidebar-footer">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="text-truncate pe-2">
+            <div class="small fw-semibold text-white text-truncate">{{ current_user.full_name }}</div>
+            <div class="text-secondary text-truncate" style="font-size: 0.75rem;">{{ current_user.email }}</div>
+        </div>
+    </div>
+    <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign Out</span>
+        </button>
+    </form>
+</div>
