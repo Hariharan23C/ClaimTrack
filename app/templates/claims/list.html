@@ -7,13 +7,16 @@
 
 {% block content %}
 <div class="ct-card p-3 p-md-4 mb-4">
-    <form method="GET" action="{{ url_for('claims.list_claims') }}" class="row g-2 align-items-end">
-        <div class="col-md-4">
-            <label for="q" class="form-label small fw-medium text-muted mb-1">Search</label>
-            <input type="text" id="q" name="q" value="{{ search }}" class="form-control" placeholder="Claim #, issue, product, or serial #...">
+    <form method="GET" action="{{ url_for('claims.list_claims') }}" class="row g-3 align-items-end">
+        <div class="col-lg-5">
+            <label for="q" class="form-label small fw-semibold text-muted mb-1">Search Claims</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" id="q" name="q" value="{{ search }}" class="form-control border-start-0" placeholder="Claim #, issue, product, or serial #...">
+            </div>
         </div>
-        <div class="col-md-3">
-            <label for="status" class="form-label small fw-medium text-muted mb-1">Status</label>
+        <div class="col-sm-6 col-lg-3">
+            <label for="status" class="form-label small fw-semibold text-muted mb-1">Workflow Status</label>
             <select id="status" name="status" class="form-select">
                 <option value="">All Statuses</option>
                 {% for st in status_choices %}
@@ -21,23 +24,22 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-2">
-            <label for="duplicates" class="form-label small fw-medium text-muted mb-1">Screening</label>
+        <div class="col-sm-6 col-lg-2">
+            <label for="duplicates" class="form-label small fw-semibold text-muted mb-1">Screening</label>
             <select id="duplicates" name="duplicates" class="form-select">
                 <option value="">All Claims</option>
                 <option value="only" {{ 'selected' if duplicate_filter == 'only' }}>Duplicates Flagged</option>
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
+        <div class="col-lg-2 d-flex gap-2">
             <button type="submit" class="btn btn-dark flex-grow-1">
-                <i class="bi bi-funnel me-1"></i>Filter
+                <i class="bi bi-funnel me-1"></i>Apply
             </button>
             {% if search or selected_status or duplicate_filter %}
-                <a href="{{ url_for('claims.list_claims') }}" class="btn btn-outline-secondary">Reset</a>
+                <a href="{{ url_for('claims.list_claims') }}" class="btn btn-outline-secondary" title="Reset">
+                    <i class="bi bi-x-lg"></i>
+                </a>
             {% endif %}
-            <a href="{{ url_for('claims.create_claim') }}" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>New
-            </a>
         </div>
     </form>
 </div>
@@ -119,10 +121,11 @@
             </table>
         </div>
     {% else %}
-        <div class="p-5 text-center text-muted">
-            <i class="bi bi-clipboard2-pulse fs-1 d-block mb-2"></i>
-            <p class="mb-3">No warranty claims match your filters.</p>
-            <a href="{{ url_for('claims.create_claim') }}" class="btn btn-primary btn-sm">Submit First Claim</a>
+        <div class="p-5 text-center">
+            <div class="ct-empty-icon mx-auto mb-3"><i class="bi bi-clipboard2-pulse"></i></div>
+            <h2 class="h6 fw-bold mb-1">No Warranty Claims Found</h2>
+            <p class="text-muted small mb-3">Submit a warranty claim to generate a reference number and run automated duplicate screening.</p>
+            <a href="{{ url_for('claims.create_claim') }}" class="btn btn-primary btn-sm px-3">Submit First Claim</a>
         </div>
     {% endif %}
 </div>

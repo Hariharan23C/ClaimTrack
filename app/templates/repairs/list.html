@@ -7,13 +7,16 @@
 
 {% block content %}
 <div class="ct-card p-3 p-md-4 mb-4">
-    <form method="GET" action="{{ url_for('repairs.list_repairs') }}" class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label for="q" class="form-label small fw-medium text-muted mb-1">Search</label>
-            <input type="text" id="q" name="q" value="{{ search }}" class="form-control" placeholder="Issue, technician, product, serial #, or claim #...">
+    <form method="GET" action="{{ url_for('repairs.list_repairs') }}" class="row g-3 align-items-end">
+        <div class="col-lg-6">
+            <label for="q" class="form-label small fw-semibold text-muted mb-1">Search Repairs</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" id="q" name="q" value="{{ search }}" class="form-control border-start-0" placeholder="Issue, technician, product, serial #, or claim #...">
+            </div>
         </div>
-        <div class="col-md-4">
-            <label for="status" class="form-label small fw-medium text-muted mb-1">Repair Status</label>
+        <div class="col-sm-6 col-lg-4">
+            <label for="status" class="form-label small fw-semibold text-muted mb-1">Repair Status</label>
             <select id="status" name="status" class="form-select">
                 <option value="">All Statuses</option>
                 {% for st in status_choices %}
@@ -21,16 +24,15 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
+        <div class="col-sm-6 col-lg-2 d-flex gap-2">
             <button type="submit" class="btn btn-dark flex-grow-1">
-                <i class="bi bi-funnel me-1"></i>Filter
+                <i class="bi bi-funnel me-1"></i>Apply
             </button>
             {% if search or selected_status %}
-                <a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-outline-secondary">Reset</a>
+                <a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-outline-secondary" title="Reset">
+                    <i class="bi bi-x-lg"></i>
+                </a>
             {% endif %}
-            <a href="{{ url_for('repairs.create_repair') }}" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>Log
-            </a>
         </div>
     </form>
 </div>
@@ -113,10 +115,11 @@
             </table>
         </div>
     {% else %}
-        <div class="p-5 text-center text-muted">
-            <i class="bi bi-tools fs-1 d-block mb-2"></i>
-            <p class="mb-3">No repair records found.</p>
-            <a href="{{ url_for('repairs.create_repair') }}" class="btn btn-primary btn-sm">Log First Repair</a>
+        <div class="p-5 text-center">
+            <div class="ct-empty-icon mx-auto mb-3"><i class="bi bi-tools"></i></div>
+            <h2 class="h6 fw-bold mb-1">No Repair Records Found</h2>
+            <p class="text-muted small mb-3">Log service diagnostics, technician actions, and repair costs for your registered products.</p>
+            <a href="{{ url_for('repairs.create_repair') }}" class="btn btn-primary btn-sm px-3">Log First Repair</a>
         </div>
     {% endif %}
 </div>

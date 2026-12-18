@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 from sqlalchemy import inspect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.cli import register_cli_commands
 from app.extensions import csrf, db, login_manager, migrate
@@ -19,6 +20,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     # Ensure instance (SQLite DB) and upload directories exist
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)

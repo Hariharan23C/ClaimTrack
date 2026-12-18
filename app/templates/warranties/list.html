@@ -7,13 +7,16 @@
 
 {% block content %}
 <div class="ct-card p-3 p-md-4 mb-4">
-    <form method="GET" action="{{ url_for('warranties.list_warranties') }}" class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label for="q" class="form-label small fw-medium text-muted mb-1">Search</label>
-            <input type="text" id="q" name="q" value="{{ search }}" class="form-control" placeholder="Product, serial #, provider, or coverage...">
+    <form method="GET" action="{{ url_for('warranties.list_warranties') }}" class="row g-3 align-items-end">
+        <div class="col-lg-6">
+            <label for="q" class="form-label small fw-semibold text-muted mb-1">Search Warranties</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" id="q" name="q" value="{{ search }}" class="form-control border-start-0" placeholder="Product, serial #, provider, or coverage...">
+            </div>
         </div>
-        <div class="col-md-4">
-            <label for="status" class="form-label small fw-medium text-muted mb-1">Calculated Status</label>
+        <div class="col-sm-6 col-lg-4">
+            <label for="status" class="form-label small fw-semibold text-muted mb-1">Calculated Status</label>
             <select id="status" name="status" class="form-select">
                 <option value="">All Statuses</option>
                 <option value="Active" {{ 'selected' if selected_status == 'Active' }}>Active</option>
@@ -21,16 +24,15 @@
                 <option value="Upcoming" {{ 'selected' if selected_status == 'Upcoming' }}>Upcoming</option>
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
+        <div class="col-sm-6 col-lg-2 d-flex gap-2">
             <button type="submit" class="btn btn-dark flex-grow-1">
-                <i class="bi bi-funnel me-1"></i>Filter
+                <i class="bi bi-funnel me-1"></i>Apply
             </button>
             {% if search or selected_status %}
-                <a href="{{ url_for('warranties.list_warranties') }}" class="btn btn-outline-secondary">Reset</a>
+                <a href="{{ url_for('warranties.list_warranties') }}" class="btn btn-outline-secondary" title="Reset">
+                    <i class="bi bi-x-lg"></i>
+                </a>
             {% endif %}
-            <a href="{{ url_for('warranties.create_warranty') }}" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>Link
-            </a>
         </div>
     </form>
 </div>
@@ -106,10 +108,11 @@
             </table>
         </div>
     {% else %}
-        <div class="p-5 text-center text-muted">
-            <i class="bi bi-patch-check fs-1 d-block mb-2"></i>
-            <p class="mb-3">No warranties found.</p>
-            <a href="{{ url_for('warranties.create_warranty') }}" class="btn btn-primary btn-sm">Link a Warranty</a>
+        <div class="p-5 text-center">
+            <div class="ct-empty-icon mx-auto mb-3"><i class="bi bi-patch-check"></i></div>
+            <h2 class="h6 fw-bold mb-1">No Warranties Found</h2>
+            <p class="text-muted small mb-3">Link warranty coverage to a registered product to track active and expiry dates automatically.</p>
+            <a href="{{ url_for('warranties.create_warranty') }}" class="btn btn-primary btn-sm px-3">Link a Warranty</a>
         </div>
     {% endif %}
 </div>
