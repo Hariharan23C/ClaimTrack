@@ -1,0 +1,23 @@
+# Python virtual environments & bytecode
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & local secrets
+.env
+
+# Local SQLite database & Flask instance folder
+instance/
+*.db
+*.sqlite3
+
+# Uploaded customer receipts and repair invoices
+uploads/
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

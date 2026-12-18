@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Setup Verified{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4 p-md-5">
+                <span class="badge bg-success-subtle text-success border border-success-subtle mb-3">
+                    Step 1 Complete
+                </span>
+                <h1 class="h3 fw-bold mb-3">ClaimTrack Skeleton is Running</h1>
+                <p class="text-muted mb-4">
+                    Your Flask application factory, configuration system, Bootstrap layout,
+                    and health-check route are wired up and ready for incremental development.
+                </p>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="small text-muted">Active Database Engine</div>
+                            <div class="fw-semibold">{{ db_engine }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="small text-muted">Health Endpoint</div>
+                            <div><a href="{{ url_for('main.health_check') }}">/health</a></div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="h6 text-uppercase text-muted mb-2">Next Milestone</h2>
+                <p class="mb-0 small text-secondary">
+                    Step 2 will introduce the <code>User</code> database model, role support
+                    (Admin &amp; Service Agent), secure password hashing, and session login.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
