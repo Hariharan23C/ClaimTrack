@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}File Too Large{% endblock %}
+
+{% block content %}
+<div class="ct-card p-5 text-center mx-auto" style="max-width: 540px;">
+    <div class="display-4 fw-bold text-danger mb-2">413</div>
+    <h1 class="h4 fw-bold mb-2">File Size Limit Exceeded</h1>
+    <p class="text-muted mb-4">Uploaded attachments must be 10 MB or smaller (PDF, PNG, or JPG).</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Return Home</a>
+</div>
+{% endblock %}

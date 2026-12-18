@@ -89,8 +89,19 @@
                 <dt class="col-sm-4 text-muted mb-2">Reviewed By</dt>
                 <dd class="col-sm-8 mb-2">{{ claim.reviewed_by.full_name if claim.reviewed_by else "Pending review" }}</dd>
 
-                <dt class="col-sm-4 text-muted mb-0">Resolution Notes</dt>
-                <dd class="col-sm-8 mb-0">{{ claim.resolution_notes or "—" }}</dd>
+                <dt class="col-sm-4 text-muted mb-2">Resolution Notes</dt>
+                <dd class="col-sm-8 mb-2">{{ claim.resolution_notes or "—" }}</dd>
+
+                <dt class="col-sm-4 text-muted mb-0">Supporting File</dt>
+                <dd class="col-sm-8 mb-0">
+                    {% if claim.attachment_filename %}
+                        <a href="{{ url_for('api.download_attachment', entity='claim', record_id=claim.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-paperclip me-1"></i>{{ claim.attachment_original_name or "View Attachment" }}
+                        </a>
+                    {% else %}
+                        <span class="text-muted">None uploaded</span>
+                    {% endif %}
+                </dd>
             </dl>
         </div>
     </div>

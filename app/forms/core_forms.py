@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField
 from wtforms import (
     DateField,
     DecimalField,
@@ -61,6 +62,13 @@ class ProductForm(FlaskForm):
         "Asset Notes",
         validators=[Optional(), Length(max=1000)],
         render_kw={"rows": 3, "placeholder": "Hardware configuration, SKU, or intake notes"},
+    )
+    receipt_file = FileField(
+        "Purchase Receipt / Invoice (Optional)",
+        validators=[
+            Optional(),
+            FileAllowed(["pdf", "png", "jpg", "jpeg"], "Allowed formats: PDF, PNG, JPG."),
+        ],
     )
     submit = SubmitField("Save Product")
 
@@ -155,6 +163,13 @@ class ClaimForm(FlaskForm):
             "placeholder": "Include symptoms, error codes, diagnostics, and customer observations...",
         },
     )
+    attachment_file = FileField(
+        "Supporting Evidence / Photo / Document (Optional)",
+        validators=[
+            Optional(),
+            FileAllowed(["pdf", "png", "jpg", "jpeg"], "Allowed formats: PDF, PNG, JPG."),
+        ],
+    )
     submit = SubmitField("Submit Claim")
 
     def validate_submission_date(self, field):
@@ -230,6 +245,13 @@ class RepairForm(FlaskForm):
         validators=[
             InputRequired(message="Enter 0.00 if covered under warranty."),
             NumberRange(min=0, max=1000000, message="Cost must be 0 or greater."),
+        ],
+    )
+    invoice_file = FileField(
+        "Service Invoice / Job Sheet (Optional)",
+        validators=[
+            Optional(),
+            FileAllowed(["pdf", "png", "jpg", "jpeg"], "Allowed formats: PDF, PNG, JPG."),
         ],
     )
     submit = SubmitField("Save Repair Record")

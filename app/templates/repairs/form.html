@@ -4,14 +4,14 @@
 {% block title %}{{ "Edit Repair" if is_edit else "Log Repair" }}{% endblock %}
 {% block page_heading %}{{ "Edit Repair Record" if is_edit else "Log Service & Repair Record" }}{% endblock %}
 {% block page_subheading %}
-<p class="text-muted small mb-0">Document technical actions, replacement parts, and service cost</p>
+<p class="text-muted small mb-0">Document technical actions, replacement parts, service invoice, and cost</p>
 {% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="ct-card p-4">
-            <form method="POST" novalidate>
+            <form method="POST" enctype="multipart/form-data" novalidate>
                 {{ form.hidden_tag() }}
                 <div class="row">
                     <div class="col-md-6">{{ render_field(form.product_id) }}</div>
@@ -27,6 +27,7 @@
                     <div class="col-md-4">{{ render_field(form.status) }}</div>
                 </div>
                 {{ render_field(form.action_taken) }}
+                {{ render_field(form.invoice_file, help_text="Optional service invoice or job sheet (PDF, PNG, JPG up to 10 MB).") }}
 
                 <div class="d-flex justify-content-end gap-2 mt-4">
                     <a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-light border">Cancel</a>
@@ -36,4 +37,43 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const productSelect = document.getElementById("product_id");
+    const claimSelect = document.getElementById("claim_id");
+    if (!productSelect || !claimSelect) return;
+
+    async function refreshProductClaims() {
+        if (!productSelect.value) return;
+        const selectedClaim = claimSelect.value;
+        try {
+            const resp = await fetch(`/api/products/${productSelect.value}/dependencies`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            claimSelect.innerHTML = "";
+            const noneOpt = document.createElement("option");
+            noneOpt.value = "0";
+            noneOpt.textContent = "None (Standalone / Out-of-warranty service)";
+            claimSelect.appendChild(noneOpt);
+
+            data.claims.forEach((c) => {
+                const opt = document.createElement("option");
+                opt.value = String(c.id);
+                opt.textContent = `${c.claim_number} — ${c.issue_title} (${c.status})`;
+                if (String(c.id) === selectedClaim) opt.selected = true;
+                claimSelect.appendChild(opt);
+            });
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    productSelect.addEventListener("change", refreshProductClaims);
+    refreshProductClaims();
+});
+</script>
 {% endblock %}

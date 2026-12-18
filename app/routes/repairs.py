@@ -10,6 +10,7 @@ from app.extensions import db
 from app.forms.core_forms import RepairForm
 from app.models import Claim, Product, Repair
 from app.services.claim_service import log_activity
+from app.services.file_service import delete_uploaded_file, save_uploaded_file
 from app.utils.decorators import admin_required
 
 repairs_bp = Blueprint("repairs", __name__, url_prefix="/repairs")
@@ -109,6 +110,8 @@ def create_repair():
                 )
                 return render_template("repairs/form.html", form=form, is_edit=False)
 
+        invoice_path, invoice_orig = save_uploaded_file(form.invoice_file.data, "repairs")
+
         repair = Repair(
             product_id=product.id,
             claim_id=claim.id if claim else None,
@@ -119,6 +122,8 @@ def create_repair():
             issue=form.issue.data.strip(),
             action_taken=form.action_taken.data.strip(),
             cost=form.cost.data,
+            invoice_filename=invoice_path,
+            invoice_original_name=invoice_orig,
         )
         db.session.add(repair)
         db.session.flush()
@@ -177,6 +182,13 @@ def edit_repair(repair_id: int):
         repair.action_taken = form.action_taken.data.strip()
         repair.cost = form.cost.data
 
+        if form.invoice_file.data and form.invoice_file.data.filename:
+            old_invoice = repair.invoice_filename
+            invoice_path, invoice_orig = save_uploaded_file(form.invoice_file.data, "repairs")
+            repair.invoice_filename = invoice_path
+            repair.invoice_original_name = invoice_orig
+            delete_uploaded_file(old_invoice)
+
         log_activity(
             user_id=current_user.id,
             action="Repair Updated",
@@ -198,6 +210,7 @@ def delete_repair(repair_id: int):
     """Delete a repair record (Admin only)."""
     repair = db.get_or_404(Repair, repair_id)
     product_serial = repair.product.serial_number
+    old_invoice = repair.invoice_filename
     db.session.delete(repair)
     log_activity(
         user_id=current_user.id,
@@ -207,6 +220,7 @@ def delete_repair(repair_id: int):
         details=f"Deleted repair record on {product_serial}.",
     )
     db.session.commit()
+    delete_uploaded_file(old_invoice)
 
     flash("Repair record deleted.", "info")
     return redirect(url_for("repairs.list_repairs"))

@@ -4,14 +4,17 @@
 {% block title %}Submit Claim{% endblock %}
 {% block page_heading %}Submit Warranty Claim{% endblock %}
 {% block page_subheading %}
-<p class="text-muted small mb-0">Claims receive an auto-generated reference number and automated duplicate screening</p>
+<p class="text-muted small mb-0">Claims receive an auto-generated reference number, live warranty matching, and automated duplicate screening</p>
 {% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="ct-card p-4">
-            <form method="POST" novalidate>
+            <div id="live-warranty-alert" class="alert d-none small mb-3" role="alert"></div>
+            <div id="live-duplicate-alert" class="alert alert-warning d-none small mb-3" role="alert"></div>
+
+            <form method="POST" enctype="multipart/form-data" novalidate>
                 {{ form.hidden_tag() }}
                 <div class="row">
                     <div class="col-md-6">{{ render_field(form.product_id) }}</div>
@@ -22,6 +25,7 @@
                     <div class="col-md-4">{{ render_field(form.submission_date) }}</div>
                 </div>
                 {{ render_field(form.description) }}
+                {{ render_field(form.attachment_file, help_text="Optional damage photo or proof document (PDF, PNG, JPG up to 10 MB).") }}
 
                 <div class="d-flex justify-content-end gap-2 mt-4">
                     <a href="{{ url_for('claims.list_claims') }}" class="btn btn-light border">Cancel</a>
@@ -31,4 +35,109 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const productSelect = document.getElementById("product_id");
+    const warrantySelect = document.getElementById("warranty_id");
+    const issueInput = document.getElementById("issue_title");
+    const descInput = document.getElementById("description");
+    const dateInput = document.getElementById("submission_date");
+    const warrantyAlert = document.getElementById("live-warranty-alert");
+    const dupAlert = document.getElementById("live-duplicate-alert");
+    const csrfInput = document.querySelector("input[name='csrf_token']");
+
+    async function refreshProductDependencies() {
+        if (!productSelect || !productSelect.value) return;
+        const selectedWarranty = warrantySelect.value;
+        try {
+            const resp = await fetch(`/api/products/${productSelect.value}/dependencies`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            warrantySelect.innerHTML = "";
+            const autoOpt = document.createElement("option");
+            autoOpt.value = "0";
+            autoOpt.textContent = "Auto-detect active warranty (recommended)";
+            warrantySelect.appendChild(autoOpt);
+
+            data.warranties.forEach((w) => {
+                const opt = document.createElement("option");
+                opt.value = String(w.id);
+                opt.textContent = `${w.provider} — ${w.coverage_type} (${w.status}, exp ${w.expiry_date})`;
+                if (String(w.id) === selectedWarranty) opt.selected = true;
+                warrantySelect.appendChild(opt);
+            });
+
+            warrantyAlert.classList.remove("d-none", "alert-success", "alert-warning", "alert-secondary");
+            if (data.warranty_status === "Active") {
+                warrantyAlert.classList.add("alert-success");
+                warrantyAlert.textContent = `Coverage check: ${data.product_name} (${data.serial_number}) has an Active warranty.`;
+            } else if (data.warranty_status === "Expired") {
+                warrantyAlert.classList.add("alert-warning");
+                warrantyAlert.textContent = `Coverage warning: ${data.product_name} (${data.serial_number}) only has Expired warranty coverage.`;
+            } else {
+                warrantyAlert.classList.add("alert-secondary");
+                warrantyAlert.textContent = `Coverage notice: ${data.product_name} (${data.serial_number}) currently has status "${data.warranty_status}".`;
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    let dupTimer = null;
+    async function checkDuplicatePreview() {
+        if (!productSelect || !productSelect.value) return;
+        const issue = (issueInput?.value || "").trim();
+        const desc = (descInput?.value || "").trim();
+        if (issue.length < 3 && desc.length < 6) {
+            dupAlert.classList.add("d-none");
+            return;
+        }
+        try {
+            const resp = await fetch("/api/claims/check-duplicate", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfInput ? csrfInput.value : ""
+                },
+                body: JSON.stringify({
+                    product_id: productSelect.value,
+                    issue_title: issue,
+                    description: desc,
+                    submission_date: dateInput ? dateInput.value : ""
+                })
+            });
+            if (!resp.ok) return;
+            const res = await resp.json();
+            if (res.is_duplicate) {
+                dupAlert.classList.remove("d-none");
+                dupAlert.innerHTML = `<strong>Duplicate Screening Alert:</strong> ${res.reason}`;
+            } else {
+                dupAlert.classList.add("d-none");
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function scheduleDupCheck() {
+        clearTimeout(dupTimer);
+        dupTimer = setTimeout(checkDuplicatePreview, 350);
+    }
+
+    if (productSelect) {
+        productSelect.addEventListener("change", () => {
+            refreshProductDependencies();
+            scheduleDupCheck();
+        });
+        refreshProductDependencies();
+    }
+    if (issueInput) issueInput.addEventListener("input", scheduleDupCheck);
+    if (descInput) descInput.addEventListener("input", scheduleDupCheck);
+    if (dateInput) dateInput.addEventListener("change", scheduleDupCheck);
+});
+</script>
 {% endblock %}

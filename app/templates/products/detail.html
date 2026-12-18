@@ -50,8 +50,18 @@
                 <dd class="col-sm-8 mb-2">{{ product.purchase_date.strftime("%b %d, %Y") }}</dd>
                 <dt class="col-sm-4 text-muted mb-2">Customer / Owner</dt>
                 <dd class="col-sm-8 mb-2">{{ product.customer_name or "—" }}</dd>
-                <dt class="col-sm-4 text-muted mb-0">Notes</dt>
-                <dd class="col-sm-8 mb-0">{{ product.notes or "No notes recorded." }}</dd>
+                <dt class="col-sm-4 text-muted mb-2">Notes</dt>
+                <dd class="col-sm-8 mb-2">{{ product.notes or "No notes recorded." }}</dd>
+                <dt class="col-sm-4 text-muted mb-0">Purchase Receipt</dt>
+                <dd class="col-sm-8 mb-0">
+                    {% if product.receipt_filename %}
+                        <a href="{{ url_for('api.download_attachment', entity='product', record_id=product.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-paperclip me-1"></i>{{ product.receipt_original_name or "View Receipt" }}
+                        </a>
+                    {% else %}
+                        <span class="text-muted">None uploaded</span>
+                    {% endif %}
+                </dd>
             </dl>
         </div>
     </div>

@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% from "_macros.html" import render_field %}
 
 {% block title %}My Profile{% endblock %}
 {% block page_heading %}Account Profile{% endblock %}
-{% block page_subheading %}<p class="text-muted small mb-0">Session identity &amp; role capabilities</p>{% endblock %}
+{% block page_subheading %}<p class="text-muted small mb-0">Session identity, role capabilities &amp; password security</p>{% endblock %}
 
 {% block content %}
 <div class="row g-4">
     <div class="col-lg-6">
-        <div class="ct-card p-4">
+        <div class="ct-card p-4 mb-4">
             <div class="d-flex align-items-center gap-3 mb-4">
                 <div class="ct-kpi-icon ct-badge-soft-info fs-4">
                     <i class="bi bi-person-badge"></i>
@@ -44,25 +45,33 @@
                 <dd class="col-sm-7 mb-0">{{ current_user.created_at.strftime("%b %d, %Y") }}</dd>
             </dl>
         </div>
-    </div>
 
-    <div class="col-lg-6">
         <div class="ct-card p-4">
-            <h2 class="h6 fw-bold text-uppercase text-muted mb-3">Quick Navigation</h2>
+            <h2 class="h6 fw-bold text-uppercase text-muted mb-3">Quick Navigation &amp; API</h2>
             <div class="d-grid gap-2">
                 <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-primary text-start">
                     <i class="bi bi-speedometer2 me-2"></i>Go to Analytics Dashboard
                 </a>
-                <a href="{{ url_for('products.create_product') }}" class="btn btn-outline-secondary text-start">
-                    <i class="bi bi-box-seam me-2"></i>Register a New Product
+                <a href="{{ url_for('api.export_csv', resource='claims') }}" class="btn btn-outline-secondary text-start">
+                    <i class="bi bi-filetype-csv me-2"></i>Download Claims CSV Report
                 </a>
-                <a href="{{ url_for('claims.create_claim') }}" class="btn btn-outline-secondary text-start">
-                    <i class="bi bi-clipboard2-pulse me-2"></i>Submit a Warranty Claim
-                </a>
-                <a href="{{ url_for('repairs.create_repair') }}" class="btn btn-outline-secondary text-start">
-                    <i class="bi bi-tools me-2"></i>Log a Repair Record
+                <a href="{{ url_for('api.dashboard_summary_api') }}" class="btn btn-outline-secondary text-start" target="_blank">
+                    <i class="bi bi-braces me-2"></i>Inspect Live Dashboard JSON API
                 </a>
             </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ct-card p-4">
+            <h2 class="h6 fw-bold text-uppercase text-muted mb-3">Change Password</h2>
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                {{ render_field(form.current_password) }}
+                {{ render_field(form.new_password, help_text="Minimum 8 characters.") }}
+                {{ render_field(form.confirm_new_password) }}
+                {{ form.submit(class="btn btn-primary") }}
+            </form>
         </div>
     </div>
 </div>

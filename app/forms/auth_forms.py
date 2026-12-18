@@ -57,3 +57,27 @@ class RegisterForm(FlaskForm):
         normalized = field.data.strip().lower()
         if User.query.filter_by(email=normalized).first():
             raise ValidationError("An account with this email address already exists.")
+
+
+class ChangePasswordForm(FlaskForm):
+    """Form allowing signed-in users to update their password."""
+
+    current_password = PasswordField(
+        "Current Password",
+        validators=[DataRequired()],
+        render_kw={"autocomplete": "current-password"},
+    )
+    new_password = PasswordField(
+        "New Password",
+        validators=[DataRequired(), Length(min=8, max=128)],
+        render_kw={"placeholder": "Minimum 8 characters", "autocomplete": "new-password"},
+    )
+    confirm_new_password = PasswordField(
+        "Confirm New Password",
+        validators=[
+            DataRequired(),
+            EqualTo("new_password", message="New passwords must match."),
+        ],
+        render_kw={"autocomplete": "new-password"},
+    )
+    submit = SubmitField("Update Password")

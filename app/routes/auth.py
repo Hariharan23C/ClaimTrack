@@ -6,7 +6,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.extensions import db
-from app.forms.auth_forms import LoginForm, RegisterForm
+from app.forms.auth_forms import ChangePasswordForm, LoginForm, RegisterForm
 from app.models import User
 from app.services.claim_service import log_activity
 
@@ -95,8 +95,26 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
-@auth_bp.route("/profile")
+@auth_bp.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    """View the authenticated user's profile and permissions."""
-    return render_template("auth/profile.html")
+    """View the authenticated user's profile and handle password updates."""
+    form = ChangePasswordForm()
+    if form.validate_on_submit():
+        if not current_user.check_password(form.current_password.data):
+            flash("Current password is incorrect.", "danger")
+            return render_template("auth/profile.html", form=form), 400
+
+        current_user.set_password(form.new_password.data)
+        log_activity(
+            user_id=current_user.id,
+            action="Password Changed",
+            entity_type="user",
+            entity_id=current_user.id,
+            details=f"{current_user.full_name} updated account password.",
+        )
+        db.session.commit()
+        flash("Your password has been updated.", "success")
+        return redirect(url_for("auth.profile"))
+
+    return render_template("auth/profile.html", form=form)

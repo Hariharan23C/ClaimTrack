@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from flask import Flask, render_template
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 from app.cli import register_cli_commands
 from app.extensions import csrf, db, login_manager, migrate
@@ -31,10 +31,17 @@ def create_app(config_name: str | None = None) -> Flask:
     login_manager.login_message_category = "info"
     csrf.init_app(app)
 
+    @login_manager.unauthorized_handler
+    def handle_unauthorized():
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Authentication required."}), 401
+        return redirect(url_for("auth.login", next=request.url))
+
     # Import models so SQLAlchemy metadata is registered
     from app import models  # noqa: F401
 
     # Register Blueprints
+    from app.routes.api import api_bp
     from app.routes.auth import auth_bp
     from app.routes.claims import claims_bp
     from app.routes.dashboard import dashboard_bp
@@ -52,6 +59,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(claims_bp)
     app.register_blueprint(repairs_bp)
     app.register_blueprint(users_bp)
+    app.register_blueprint(api_bp)
 
     # Register CLI commands and error handlers
     register_cli_commands(app)
@@ -61,17 +69,29 @@ def create_app(config_name: str | None = None) -> Flask:
 
 
 def _register_error_handlers(app: Flask) -> None:
-    """Attach clean HTML error pages for common HTTP errors."""
+    """Attach clean HTML/JSON error pages for common HTTP errors."""
 
     @app.errorhandler(403)
     def forbidden_error(_error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Permission denied."}), 403
         return render_template("errors/403.html"), 403
 
     @app.errorhandler(404)
     def not_found_error(_error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Resource not found."}), 404
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(413)
+    def payload_too_large(_error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Uploaded file exceeds 10 MB limit."}), 413
+        return render_template("errors/413.html"), 413
 
     @app.errorhandler(500)
     def internal_error(_error):
         db.session.rollback()
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Internal server error."}), 500
         return render_template("errors/500.html"), 500

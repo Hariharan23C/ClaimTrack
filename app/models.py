@@ -120,6 +120,8 @@ class Product(db.Model):
     purchase_date = db.Column(db.Date, nullable=False)
     customer_name = db.Column(db.String(120), nullable=True)
     notes = db.Column(db.Text, nullable=True)
+    receipt_filename = db.Column(db.String(255), nullable=True)
+    receipt_original_name = db.Column(db.String(255), nullable=True)
     created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = db.Column(
@@ -173,6 +175,22 @@ class Product(db.Model):
         if self.warranties:
             return "Expired"
         return "No Warranty"
+
+    def to_dict(self) -> dict:
+        """Serialize product metadata for JSON API responses."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "serial_number": self.serial_number,
+            "brand": self.brand,
+            "category": self.category,
+            "purchase_date": self.purchase_date.isoformat(),
+            "customer_name": self.customer_name,
+            "warranty_status": self.warranty_status,
+            "has_receipt": bool(self.receipt_filename),
+            "claims_count": len(self.claims),
+            "repairs_count": len(self.repairs),
+        }
 
     def __repr__(self) -> str:
         return f"<Product {self.serial_number} - {self.name}>"
@@ -230,6 +248,21 @@ class Warranty(db.Model):
             return (self.expiry_date - self.start_date).days
         return (self.expiry_date - today).days
 
+    def to_dict(self) -> dict:
+        """Serialize warranty metadata for JSON API responses."""
+        return {
+            "id": self.id,
+            "product_id": self.product_id,
+            "product_name": self.product.name if self.product else None,
+            "serial_number": self.product.serial_number if self.product else None,
+            "provider": self.provider,
+            "coverage_type": self.coverage_type,
+            "start_date": self.start_date.isoformat(),
+            "expiry_date": self.expiry_date.isoformat(),
+            "status": self.status,
+            "days_remaining": self.days_remaining,
+        }
+
     def __repr__(self) -> str:
         return f"<Warranty {self.id} Product={self.product_id} ({self.status})>"
 
@@ -269,6 +302,8 @@ class Claim(db.Model):
     submission_date = db.Column(db.Date, nullable=False, default=date.today, index=True)
     status = db.Column(db.String(30), nullable=False, default=STATUS_PENDING, index=True)
     resolution_notes = db.Column(db.Text, nullable=True)
+    attachment_filename = db.Column(db.String(255), nullable=True)
+    attachment_original_name = db.Column(db.String(255), nullable=True)
 
     is_potential_duplicate = db.Column(db.Boolean, nullable=False, default=False, index=True)
     duplicate_reason = db.Column(db.String(255), nullable=True)
@@ -294,6 +329,23 @@ class Claim(db.Model):
         cascade="all, delete-orphan",
         order_by="Repair.repair_date.desc()",
     )
+
+    def to_dict(self) -> dict:
+        """Serialize claim metadata for JSON API responses."""
+        return {
+            "id": self.id,
+            "claim_number": self.claim_number,
+            "product_id": self.product_id,
+            "product_name": self.product.name if self.product else None,
+            "serial_number": self.product.serial_number if self.product else None,
+            "warranty_id": self.warranty_id,
+            "issue_title": self.issue_title,
+            "submission_date": self.submission_date.isoformat(),
+            "status": self.status,
+            "is_potential_duplicate": self.is_potential_duplicate,
+            "duplicate_reason": self.duplicate_reason,
+            "has_attachment": bool(self.attachment_filename),
+        }
 
     def __repr__(self) -> str:
         return f"<Claim {self.claim_number} ({self.status})>"
@@ -328,11 +380,29 @@ class Repair(db.Model):
     action_taken = db.Column(db.Text, nullable=False)
     cost = db.Column(db.Numeric(10, 2), nullable=False, default=Decimal("0.00"))
     status = db.Column(db.String(30), nullable=False, default=STATUS_COMPLETED)
+    invoice_filename = db.Column(db.String(255), nullable=True)
+    invoice_original_name = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
     product = db.relationship("Product", back_populates="repairs")
     claim = db.relationship("Claim", back_populates="repairs")
     agent = db.relationship("User", back_populates="repairs_handled")
+
+    def to_dict(self) -> dict:
+        """Serialize repair metadata for JSON API responses."""
+        return {
+            "id": self.id,
+            "product_id": self.product_id,
+            "product_name": self.product.name if self.product else None,
+            "claim_id": self.claim_id,
+            "claim_number": self.claim.claim_number if self.claim else None,
+            "service_agent_name": self.service_agent_name,
+            "repair_date": self.repair_date.isoformat(),
+            "issue": self.issue,
+            "status": self.status,
+            "cost": float(self.cost),
+            "has_invoice": bool(self.invoice_filename),
+        }
 
     def __repr__(self) -> str:
         return f"<Repair {self.id} Product={self.product_id} (${self.cost})>"

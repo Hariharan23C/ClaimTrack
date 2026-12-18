@@ -12,6 +12,7 @@ from app.services.claim_service import (
     generate_claim_number,
     log_activity,
 )
+from app.services.file_service import delete_uploaded_file, save_uploaded_file
 from app.utils.decorators import admin_required, claim_reviewer_required
 
 claims_bp = Blueprint("claims", __name__, url_prefix="/claims")
@@ -109,6 +110,8 @@ def create_claim():
             submission_date=form.submission_date.data,
         )
 
+        attachment_path, attachment_orig = save_uploaded_file(form.attachment_file.data, "claims")
+
         claim = Claim(
             claim_number=generate_claim_number(form.submission_date.data),
             product_id=product.id,
@@ -118,6 +121,8 @@ def create_claim():
             description=form.description.data.strip(),
             submission_date=form.submission_date.data,
             status=Claim.STATUS_PENDING,
+            attachment_filename=attachment_path,
+            attachment_original_name=attachment_orig,
             is_potential_duplicate=is_dup,
             duplicate_reason=dup_reason,
             duplicate_of_id=dup_of_id,
@@ -199,6 +204,7 @@ def delete_claim(claim_id: int):
     """Delete a claim record (Admin only)."""
     claim = db.get_or_404(Claim, claim_id)
     claim_number = claim.claim_number
+    files_to_remove = [claim.attachment_filename] + [r.invoice_filename for r in claim.repairs]
     db.session.delete(claim)
     log_activity(
         user_id=current_user.id,
@@ -208,6 +214,8 @@ def delete_claim(claim_id: int):
         details=f"Deleted claim {claim_number}.",
     )
     db.session.commit()
+    for path in files_to_remove:
+        delete_uploaded_file(path)
 
     flash(f"Claim {claim_number} deleted.", "info")
     return redirect(url_for("claims.list_claims"))

@@ -8,6 +8,7 @@ from app.extensions import db
 from app.forms.core_forms import ProductForm
 from app.models import Product
 from app.services.claim_service import log_activity
+from app.services.file_service import delete_uploaded_file, save_uploaded_file
 from app.utils.decorators import admin_required
 
 products_bp = Blueprint("products", __name__, url_prefix="/products")
@@ -58,6 +59,7 @@ def create_product():
     """Register a new product."""
     form = ProductForm()
     if form.validate_on_submit():
+        receipt_path, receipt_orig = save_uploaded_file(form.receipt_file.data, "products")
         product = Product(
             name=form.name.data.strip(),
             serial_number=form.serial_number.data.strip().upper(),
@@ -66,6 +68,8 @@ def create_product():
             purchase_date=form.purchase_date.data,
             customer_name=(form.customer_name.data or "").strip() or None,
             notes=(form.notes.data or "").strip() or None,
+            receipt_filename=receipt_path,
+            receipt_original_name=receipt_orig,
             created_by_id=current_user.id,
         )
         db.session.add(product)
@@ -110,6 +114,13 @@ def edit_product(product_id: int):
         product.customer_name = (form.customer_name.data or "").strip() or None
         product.notes = (form.notes.data or "").strip() or None
 
+        if form.receipt_file.data and form.receipt_file.data.filename:
+            old_receipt = product.receipt_filename
+            receipt_path, receipt_orig = save_uploaded_file(form.receipt_file.data, "products")
+            product.receipt_filename = receipt_path
+            product.receipt_original_name = receipt_orig
+            delete_uploaded_file(old_receipt)
+
         log_activity(
             user_id=current_user.id,
             action="Product Updated",
@@ -131,6 +142,9 @@ def delete_product(product_id: int):
     """Delete a product and its cascading records (Admin only)."""
     product = db.get_or_404(Product, product_id)
     label = f"{product.name} ({product.serial_number})"
+    files_to_remove = [product.receipt_filename]
+    files_to_remove.extend(c.attachment_filename for c in product.claims)
+    files_to_remove.extend(r.invoice_filename for r in product.repairs)
     db.session.delete(product)
     log_activity(
         user_id=current_user.id,
@@ -140,6 +154,8 @@ def delete_product(product_id: int):
         details=f"Deleted product {label}.",
     )
     db.session.commit()
+    for path in files_to_remove:
+        delete_uploaded_file(path)
 
     flash(f"Product '{label}' deleted.", "info")
     return redirect(url_for("products.list_products"))

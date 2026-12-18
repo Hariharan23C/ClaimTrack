@@ -1,5 +1,8 @@
 """End-to-end automated tests for ClaimTrack."""
 
+import io
+import shutil
+import tempfile
 import unittest
 from datetime import date, timedelta
 from decimal import Decimal
@@ -14,6 +17,8 @@ class ClaimTrackTestCase(unittest.TestCase):
 
     def setUp(self):
         self.app = create_app("testing")
+        self._tmp_uploads = tempfile.mkdtemp(prefix="claimtrack_test_uploads_")
+        self.app.config["UPLOAD_FOLDER"] = self._tmp_uploads
         self.client = self.app.test_client()
         self.ctx = self.app.app_context()
         self.ctx.push()
@@ -23,6 +28,7 @@ class ClaimTrackTestCase(unittest.TestCase):
         db.session.remove()
         db.drop_all()
         self.ctx.pop()
+        shutil.rmtree(self._tmp_uploads, ignore_errors=True)
 
     def _register(self, name: str, email: str, password: str = "StrongPass123!"):
         return self.client.post(
@@ -311,7 +317,73 @@ class ClaimTrackTestCase(unittest.TestCase):
         not_found = self.client.get("/nonexistent-page")
         self.assertEqual(not_found.status_code, 404)
 
-        # 8. Admin can delete product (cascades cleanly)
+        # 8. REST JSON APIs, CSV exports, file upload/download & password change
+        self._logout()
+        unauth_api = self.client.get("/api/products")
+        self.assertEqual(unauth_api.status_code, 401)
+        self.assertIn("error", unauth_api.get_json())
+
+        self._login("alice@example.com")
+        api_products = self.client.get("/api/products").get_json()
+        self.assertEqual(api_products["count"], 1)
+
+        api_deps = self.client.get(f"/api/products/{product.id}/dependencies").get_json()
+        self.assertEqual(len(api_deps["warranties"]), 1)
+        self.assertEqual(len(api_deps["claims"]), 2)
+
+        dup_check = self.client.post(
+            "/api/claims/check-duplicate",
+            json={
+                "product_id": product.id,
+                "issue_title": "Display backlight flicker",
+                "description": "Screen backlight flickers again",
+                "submission_date": today.isoformat(),
+            },
+        ).get_json()
+        self.assertTrue(dup_check["is_duplicate"])
+
+        summary = self.client.get("/api/dashboard/summary").get_json()
+        self.assertEqual(summary["kpis"]["total_products"], 1)
+        self.assertEqual(summary["kpis"]["total_claims"], 2)
+
+        for res in ("products", "claims", "repairs"):
+            csv_resp = self.client.get(f"/export/{res}.csv")
+            self.assertEqual(csv_resp.status_code, 200)
+            self.assertIn("text/csv", csv_resp.content_type)
+
+        # File upload on product & authenticated download
+        upload_resp = self.client.post(
+            f"/products/{product.id}/edit",
+            data={
+                "name": "MacBook Pro 14 M3",
+                "serial_number": "SN-APL-1001",
+                "brand": "Apple",
+                "category": "Laptop & Computing",
+                "purchase_date": (today - timedelta(days=60)).isoformat(),
+                "receipt_file": (io.BytesIO(b"%PDF-1.4 receipt"), "receipt.pdf"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(upload_resp.status_code, 200)
+        file_dl = self.client.get(f"/files/product/{product.id}")
+        self.assertEqual(file_dl.status_code, 200)
+        self.assertEqual(file_dl.data, b"%PDF-1.4 receipt")
+        file_dl.close()
+
+        # Password change
+        pw_resp = self.client.post(
+            "/profile",
+            data={
+                "current_password": "StrongPass123!",
+                "new_password": "NewStrongPass456!",
+                "confirm_new_password": "NewStrongPass456!",
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b"password has been updated", pw_resp.data)
+
+        # 9. Admin can delete product (cascades cleanly)
         del_resp = self.client.post(
             f"/products/{product.id}/delete", follow_redirects=True
         )

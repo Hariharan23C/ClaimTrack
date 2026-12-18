@@ -11,7 +11,7 @@
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="ct-card p-4">
-            <form method="POST" novalidate>
+            <form method="POST" enctype="multipart/form-data" novalidate>
                 {{ form.hidden_tag() }}
                 <div class="row">
                     <div class="col-md-7">{{ render_field(form.name) }}</div>
@@ -24,6 +24,7 @@
                 </div>
                 {{ render_field(form.customer_name) }}
                 {{ render_field(form.notes) }}
+                {{ render_field(form.receipt_file, help_text="PDF, PNG, or JPG up to 10 MB.") }}
 
                 <div class="d-flex justify-content-end gap-2 mt-4">
                     <a href="{{ url_for('products.view_product', product_id=product.id) if is_edit else url_for('products.list_products') }}" class="btn btn-light border">

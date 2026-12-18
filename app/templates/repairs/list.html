@@ -41,9 +41,14 @@
             <span class="fw-semibold">{{ repairs|length }}</span> repair record(s) &middot;
             Filtered Total Cost: <span class="fw-bold text-dark">${{ "{:,.2f}".format(total_cost) }}</span>
         </div>
-        <a href="{{ url_for('repairs.create_repair') }}" class="btn btn-sm btn-primary">
-            <i class="bi bi-tools me-1"></i>Log Repair
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('api.export_csv', resource='repairs') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
+            <a href="{{ url_for('repairs.create_repair') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-tools me-1"></i>Log Repair
+            </a>
+        </div>
     </div>
 
     {% if repairs %}
@@ -84,6 +89,11 @@
                             <td>{{ repair_badge(r.status) }}</td>
                             <td class="text-end pe-4">
                                 <div class="d-inline-flex gap-1">
+                                    {% if r.invoice_filename %}
+                                        <a href="{{ url_for('api.download_attachment', entity='repair', record_id=r.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="View Invoice">
+                                            <i class="bi bi-paperclip"></i>
+                                        </a>
+                                    {% endif %}
                                     <a href="{{ url_for('repairs.edit_repair', repair_id=r.id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
                                         <i class="bi bi-pencil"></i>
                                     </a>

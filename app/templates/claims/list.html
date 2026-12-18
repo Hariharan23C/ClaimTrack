@@ -45,9 +45,14 @@
 <div class="ct-card overflow-hidden">
     <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
         <span class="fw-semibold small text-muted">{{ claims|length }} claim(s)</span>
-        <a href="{{ url_for('claims.create_claim') }}" class="btn btn-sm btn-primary">
-            <i class="bi bi-clipboard2-plus me-1"></i>Submit Claim
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('api.export_csv', resource='claims') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
+            <a href="{{ url_for('claims.create_claim') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-clipboard2-plus me-1"></i>Submit Claim
+            </a>
+        </div>
     </div>
 
     {% if claims %}
